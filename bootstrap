@@ -1,0 +1,34 @@
+#!/bin/sh
+
+set -eu
+
+REPO_URL="https://github.com/filippoliverani/simsalavim.git"
+SIMSALAVIM_PATH="${SIMSALAVIM_PATH:-$HOME/.simsalavim}"
+CONFIG_PATH="${XDG_CONFIG_HOME:-$HOME/.config}/nvim"
+PACKAGES="neovim git lazygit ripgrep fd fzf node tree-sitter-cli"
+
+if [ -d "$SIMSALAVIM_PATH/.git" ]; then
+  git -C "$SIMSALAVIM_PATH" pull --ff-only
+else
+  git clone "$REPO_URL" "$SIMSALAVIM_PATH"
+fi
+
+if command -v brew >/dev/null 2>&1; then
+  # shellcheck disable=SC2086
+  brew install $PACKAGES
+else
+  echo "Homebrew not found: install these with your package manager: $PACKAGES" >&2
+fi
+
+if [ "$(readlink "$CONFIG_PATH" 2>/dev/null)" != "$SIMSALAVIM_PATH/nvim" ]; then
+  if [ -e "$CONFIG_PATH" ] || [ -L "$CONFIG_PATH" ]; then
+    backup_path="$CONFIG_PATH.backup.$(date +%Y%m%d%H%M%S)"
+    mv "$CONFIG_PATH" "$backup_path"
+    echo "Existing Neovim config moved to $backup_path"
+  fi
+
+  mkdir -p "$(dirname "$CONFIG_PATH")"
+  ln -s "$SIMSALAVIM_PATH/nvim" "$CONFIG_PATH"
+fi
+
+echo "Done: run nvim to install the plugins"

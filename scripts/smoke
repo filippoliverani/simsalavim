@@ -1,0 +1,26 @@
+#!/bin/sh
+
+set -eu
+
+root_path=$(cd "$(dirname "$0")/.." && pwd)
+sandbox_path=$(mktemp -d)
+trap 'rm -rf "$sandbox_path"' EXIT
+
+export XDG_CONFIG_HOME="$sandbox_path/config"
+export XDG_DATA_HOME="$sandbox_path/data"
+export XDG_STATE_HOME="$sandbox_path/state"
+export XDG_CACHE_HOME="$sandbox_path/cache"
+
+mkdir -p "$XDG_CONFIG_HOME"
+cp -R "$root_path/nvim" "$XDG_CONFIG_HOME/nvim"
+
+nvim --headless "+Lazy! restore" +qa
+
+nvim --headless \
+  -c "doautocmd User VeryLazy" \
+  -c "lua if vim.v.errmsg ~= '' or vim.api.nvim_get_hl(0, { name = 'Normal' }).bg ~= 0x1e1e2e then io.stderr:write(('errmsg=%s colorscheme=%s (expected catppuccin mocha)\n'):format(vim.v.errmsg, vim.g.colors_name)) vim.cmd('cquit') end" \
+  +qa
+
+cmp "$root_path/nvim/lazy-lock.json" "$XDG_CONFIG_HOME/nvim/lazy-lock.json"
+
+echo "smoke: ok"
